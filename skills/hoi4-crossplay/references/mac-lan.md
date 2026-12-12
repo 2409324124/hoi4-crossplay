@@ -50,11 +50,17 @@ SUMS
   tar xzf lan.tar.gz
   tar xzf protobuf.tar.gz
   unzip -q protoc.zip -d protoc
+  # 先给临时源码应用大厅列表修复，再由构建脚本完成广播适配。
+  awk '/^```diff$/{copy=1; next} /^```$/{copy=0} copy' "$SKILL/references/lobby-browser.md" > lobby-browser.diff
+  git -C goldberg_emulator-a2c565e apply --check "$BUILD/lobby-browser.diff"
+  git -C goldberg_emulator-a2c565e apply "$BUILD/lobby-browser.diff"
   python3 -B "$SKILL/scripts/build_lan.py" "$BUILD"
 )
 ```
 
-脚本在 build 下生成 macOS 适配源文件及 x86_64 的 `libsteam_api.dylib`。它不会覆盖上游源码。失败时查看 build 里的编译日志，重试时使用新的临时目录。分发衍生作品时请查阅 [上游许可](https://github.com/inflation/goldberg_emulator/blob/a2c565eb6dc216dce7534ddbc9e437a5292d7e02/LICENSE) 和 [Protobuf 许可](https://github.com/protocolbuffers/protobuf/blob/v21.7/LICENSE)。
+`awk` 从[列表修复说明](lobby-browser.md)提取唯一的 diff 代码块。`git apply --check` 检查上下文，成功后只改临时目录内解压的四个上游文件。接着 `build_lan.py` 在 `build` 下生成适配广播的网络源码和 x86_64 的 `libsteam_api.dylib`。单独运行构建脚本会漏掉列表修复。失败时查看 build 里的编译日志，重试时使用新的临时目录。分发衍生作品时请查阅 [上游许可](https://github.com/inflation/goldberg_emulator/blob/a2c565eb6dc216dce7534ddbc9e437a5292d7e02/LICENSE) 和 [Protobuf 许可](https://github.com/protocolbuffers/protobuf/blob/v21.7/LICENSE)。
+
+如果此前已经生成过副本，请为新版选择另一个空闲的安装路径，保留旧副本用于回退。只更新文档或重新编译不会改变已安装的联机库。
 
 ## 4. 准备副本和桌面入口
 
